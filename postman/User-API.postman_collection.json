@@ -1,0 +1,747 @@
+{
+  "info": {
+    "_postman_id": "f7a8b9c0-d1e2-3f40-5a6b-9abcdef01234",
+    "name": "User API — Tests Complets",
+    "description": "Collection complète pour l'API REST User Management avec JWT.\n\n**Ordre d'exécution recommandé (Collection Runner) :**\n1. Dossier Authentification en premier (Register → Login capture le token)\n2. Dossier Utilisateurs ensuite\n\n**Variables automatiques :**\n- `token` : rempli après Login réussi\n- `userId` : rempli après Register Alice\n- `userId2` : rempli après Register Bob",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8080", "type": "string" },
+    { "key": "token",    "value": "",                     "type": "string" },
+    { "key": "userId",   "value": "",                     "type": "string" },
+    { "key": "userId2",  "value": "",                     "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Authentification",
+      "description": "Endpoints publics — aucun token requis",
+      "item": [
+
+        {
+          "name": "[201] Register — Inscription Alice (setup)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Status 201 Created', () => {",
+                "    pm.response.to.have.status(201);",
+                "});",
+                "",
+                "pm.test('Retourne id, name, email — sans password', () => {",
+                "    const json = pm.response.json();",
+                "    pm.expect(json).to.have.property('id');",
+                "    pm.expect(json).to.have.property('name').that.equals('Alice Martin');",
+                "    pm.expect(json).to.have.property('email').that.equals('alice@example.com');",
+                "    pm.expect(json).to.not.have.property('password');",
+                "});",
+                "",
+                "// Sauvegarde automatique de l'ID",
+                "const json = pm.response.json();",
+                "if (json.id) pm.collectionVariables.set('userId', json.id.toString());"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alice Martin\",\n  \"email\": \"alice@example.com\",\n  \"password\": \"secret123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "register"]
+            }
+          }
+        },
+
+        {
+          "name": "[201] Register — Inscription Bob (setup 2ème user)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Status 201 Created', () => {",
+                "    pm.response.to.have.status(201);",
+                "});",
+                "",
+                "pm.test('Retourne id, name, email — sans password', () => {",
+                "    const json = pm.response.json();",
+                "    pm.expect(json).to.have.property('id');",
+                "    pm.expect(json).to.have.property('name').that.equals('Bob Dupont');",
+                "    pm.expect(json).to.have.property('email').that.equals('bob@example.com');",
+                "    pm.expect(json).to.not.have.property('password');",
+                "});",
+                "",
+                "const json = pm.response.json();",
+                "if (json.id) pm.collectionVariables.set('userId2', json.id.toString());"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bob Dupont\",\n  \"email\": \"bob@example.com\",\n  \"password\": \"password456\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "register"]
+            }
+          }
+        },
+
+        {
+          "name": "[409] Register — Email déjà utilisé",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Status 409 Conflict', () => {",
+                "    pm.response.to.have.status(409);",
+                "});",
+                "",
+                "pm.test('Message d\\'erreur présent', () => {",
+                "    const json = pm.response.json();",
+                "    pm.expect(json).to.have.property('status').that.equals(409);",
+                "    pm.expect(json).to.have.property('error').that.equals('Conflict');",
+                "    pm.expect(json).to.have.property('message');",
+                "    pm.expect(json.message).to.include('alice@example.com');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alice Doublon\",\n  \"email\": \"alice@example.com\",\n  \"password\": \"autremdp123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "register"]
+            }
+          }
+        },
+
+        {
+          "name": "[400] Register — Données invalides (nom vide, email invalide, mdp trop court)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Status 400 Bad Request', () => {",
+                "    pm.response.to.have.status(400);",
+                "});",
+                "",
+                "pm.test('Message de validation présent', () => {",
+                "    const json = pm.response.json();",
+                "    pm.expect(json).to.have.property('status').that.equals(400);",
+                "    pm.expect(json).to.have.property('error').that.equals('Bad Request');",
+                "    pm.expect(json).to.have.property('message');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"email\": \"email-invalide\",\n  \"password\": \"123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "register"]
+            }
+          }
+        },
+
+        {
+          "name": "[400] Register — Corps JSON vide",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Status 400 Bad Request', () => {",
+                "    pm.response.to.have.status(400);",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "register"]
+            }
+          }
+        },
+
+        {
+          "name": "[200] Login — Connexion réussie (capture token JWT)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Status 200 OK', () => {",
+                "    pm.response.to.have.status(200);",
+                "});",
+                "",
+                "pm.test('Retourne token JWT et infos utilisateur', () => {",
+                "    const json = pm.response.json();",
+                "    pm.expect(json).to.have.property('token');",
+                "    pm.expect(json.token).to.be.a('string').and.not.empty;",
+                "    pm.expect(json).to.have.property('tokenType').that.equals('Bearer');",
+                "    pm.expect(json).to.have.property('userId');",
+                "    pm.expect(json).to.have.property('name');",
+                "    pm.expect(json).to.have.property('email').that.equals('alice@example.com');",
+                "    pm.expect(json).to.not.have.property('password');",
+                "});",
+                "",
+                "pm.test('Token JWT a 3 segments (format valide)', () => {",
+                "    const token = pm.response.json().token;",
+                "    pm.expect(token.split('.').length).to.equal(3);",
+                "});",
+                "",
+                "// Sauvegarde automatique du token et de l'userId",
+                "const json = pm.response.json();",
+                "pm.collectionVariables.set('token', json.token);",
+                "pm.collectionVariables.set('userId', json.userId.toString());",
+                "console.log('Token JWT capturé et sauvegardé.');"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@example.com\",\n  \"password\": \"secret123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+
+        {
+          "name": "[401] Login — Mauvais mot de passe",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Status 401 Unauthorized', () => {",
+                "    pm.response.to.have.status(401);",
+                "});",
+                "",
+                "pm.test('Message d\\'erreur présent', () => {",
+                "    const json = pm.response.json();",
+                "    pm.expect(json).to.have.property('status').that.equals(401);",
+                "    pm.expect(json).to.have.property('error').that.equals('Unauthorized');",
+                "    pm.expect(json).to.not.have.property('token');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@example.com\",\n  \"password\": \"mauvais_mdp\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+
+        {
+          "name": "[401] Login — Email inexistant",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Status 401 Unauthorized', () => {",
+                "    pm.response.to.have.status(401);",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"inconnu@example.com\",\n  \"password\": \"nimporte\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+
+        {
+          "name": "[400] Login — Champs manquants",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Status 400 Bad Request', () => {",
+                "    pm.response.to.have.status(400);",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"\",\n  \"password\": \"\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        }
+
+      ]
+    },
+
+    {
+      "name": "Utilisateurs (JWT requis)",
+      "description": "Endpoints protégés — nécessitent le token JWT dans Authorization: Bearer {{token}}",
+      "item": [
+
+        {
+          "name": "[200] GET /users — Liste de tous les utilisateurs",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Status 200 OK', () => {",
+                "    pm.response.to.have.status(200);",
+                "});",
+                "",
+                "pm.test('Retourne un tableau d\\'utilisateurs', () => {",
+                "    const json = pm.response.json();",
+                "    pm.expect(json).to.be.an('array');",
+                "    pm.expect(json.length).to.be.at.least(2);",
+                "});",
+                "",
+                "pm.test('Aucun utilisateur n\\'expose son password', () => {",
+                "    const json = pm.response.json();",
+                "    json.forEach(user => {",
+                "        pm.expect(user).to.have.property('id');",
+                "        pm.expect(user).to.have.property('name');",
+                "        pm.expect(user).to.have.property('email');",
+                "        pm.expect(user).to.not.have.property('password');",
+                "    });",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            }
+          }
+        },
+
+        {
+          "name": "[401] GET /users — Sans token JWT",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Status 401 Unauthorized', () => {",
+                "    pm.response.to.have.status(401);",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            }
+          }
+        },
+
+        {
+          "name": "[401] GET /users — Token invalide / malformé",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Status 401 Unauthorized', () => {",
+                "    pm.response.to.have.status(401);",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer token.invalide.ici" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            }
+          }
+        },
+
+        {
+          "name": "[200] PUT /users/:id — Mise à jour réussie (Alice)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Status 200 OK', () => {",
+                "    pm.response.to.have.status(200);",
+                "});",
+                "",
+                "pm.test('Données mises à jour correctement', () => {",
+                "    const json = pm.response.json();",
+                "    pm.expect(json).to.have.property('id');",
+                "    pm.expect(json).to.have.property('name').that.equals('Alice Dupont');",
+                "    pm.expect(json).to.have.property('email').that.equals('alice.dupont@example.com');",
+                "    pm.expect(json).to.not.have.property('password');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alice Dupont\",\n  \"email\": \"alice.dupont@example.com\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/users/{{userId}}",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{userId}}"]
+            }
+          }
+        },
+
+        {
+          "name": "[409] PUT /users/:id — Email déjà utilisé (email de Bob)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Status 409 Conflict', () => {",
+                "    pm.response.to.have.status(409);",
+                "});",
+                "",
+                "pm.test('Message d\\'erreur email conflit', () => {",
+                "    const json = pm.response.json();",
+                "    pm.expect(json).to.have.property('status').that.equals(409);",
+                "    pm.expect(json.message).to.include('bob@example.com');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alice Martin\",\n  \"email\": \"bob@example.com\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/users/{{userId}}",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{userId}}"]
+            }
+          }
+        },
+
+        {
+          "name": "[400] PUT /users/:id — Données invalides",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Status 400 Bad Request', () => {",
+                "    pm.response.to.have.status(400);",
+                "});",
+                "",
+                "pm.test('Message de validation présent', () => {",
+                "    const json = pm.response.json();",
+                "    pm.expect(json).to.have.property('status').that.equals(400);",
+                "    pm.expect(json).to.have.property('message');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"email\": \"pas-un-email\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/users/{{userId}}",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{userId}}"]
+            }
+          }
+        },
+
+        {
+          "name": "[404] PUT /users/:id — Utilisateur introuvable (ID 9999)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Status 404 Not Found', () => {",
+                "    pm.response.to.have.status(404);",
+                "});",
+                "",
+                "pm.test('Message d\\'erreur introuvable', () => {",
+                "    const json = pm.response.json();",
+                "    pm.expect(json).to.have.property('status').that.equals(404);",
+                "    pm.expect(json).to.have.property('error').that.equals('Not Found');",
+                "    pm.expect(json).to.have.property('message');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Fantôme\",\n  \"email\": \"fantome@example.com\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/users/9999",
+              "host": ["{{base_url}}"],
+              "path": ["users", "9999"]
+            }
+          }
+        },
+
+        {
+          "name": "[401] PUT /users/:id — Sans token JWT",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Status 401 Unauthorized', () => {",
+                "    pm.response.to.have.status(401);",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test\",\n  \"email\": \"test@example.com\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/users/{{userId}}",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{userId}}"]
+            }
+          }
+        },
+
+        {
+          "name": "[204] DELETE /users/:id — Suppression réussie (Bob)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Status 204 No Content', () => {",
+                "    pm.response.to.have.status(204);",
+                "});",
+                "",
+                "pm.test('Corps de réponse vide', () => {",
+                "    pm.expect(pm.response.text()).to.be.empty;",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{userId2}}",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{userId2}}"]
+            }
+          }
+        },
+
+        {
+          "name": "[404] DELETE /users/:id — Utilisateur introuvable (ID 9999)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Status 404 Not Found', () => {",
+                "    pm.response.to.have.status(404);",
+                "});",
+                "",
+                "pm.test('Message d\\'erreur introuvable', () => {",
+                "    const json = pm.response.json();",
+                "    pm.expect(json).to.have.property('status').that.equals(404);",
+                "    pm.expect(json).to.have.property('error').that.equals('Not Found');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/9999",
+              "host": ["{{base_url}}"],
+              "path": ["users", "9999"]
+            }
+          }
+        },
+
+        {
+          "name": "[404] DELETE /users/:id — Bob déjà supprimé (idempotence)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Status 404 Not Found (suppression double)', () => {",
+                "    pm.response.to.have.status(404);",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{userId2}}",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{userId2}}"]
+            }
+          }
+        },
+
+        {
+          "name": "[401] DELETE /users/:id — Sans token JWT",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Status 401 Unauthorized', () => {",
+                "    pm.response.to.have.status(401);",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/users/{{userId}}",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{userId}}"]
+            }
+          }
+        }
+
+      ]
+    }
+  ]
+}
